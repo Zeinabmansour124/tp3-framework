@@ -1,0 +1,50 @@
+@model projetTP.Models.Customer
+
+@{
+    ViewData["Title"] = "Ajouter un client";
+}
+
+<h2>Ajouter un client</h2>
+
+<!-- Affichage des erreurs du ModelState -->
+@if (ViewBag.Errors != null)
+{
+    <div class="text-danger">
+        <ul>
+            @foreach (string error in ViewBag.Errors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    </div>
+}
+
+<form asp-action="Create">
+    <div class="form-group">
+        <label asp-for="Name" class="control-label">Nom complet</label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Email" class="control-label">Email</label>
+        <input asp-for="Email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="MembershipTypeId" class="control-label">Type d'abonnement</label>
+        <!-- La liste vient du ViewBag.Memberships chargé dans le contrôleur -->
+        <select asp-for="MembershipTypeId" class="form-control" asp-items="@ViewBag.Memberships"></select>
+        <span asp-validation-for="MembershipTypeId" class="text-danger"></span>
+    </div>
+
+    <br />
+    <button type="submit" class="btn btn-success">Enregistrer</button>
+    <a asp-action="Index">Retour à la liste</a>
+</form>
+
+<!-- Active la validation côté client (optionnel mais recommandé) -->
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

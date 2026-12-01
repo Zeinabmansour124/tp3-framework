@@ -1,0 +1,72 @@
+@model projetTP.Models.MovieDetailsViewModel
+
+@{
+    ViewData["Title"] = "Détails du film";
+}
+
+<!-- Messages de location -->
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+<!-- Infos du film (SQL) -->
+<h2>@Model.Movie.Name</h2>
+<p><strong>Genre :</strong> @Model.Movie.Genre?.Name</p>
+<p><strong>Note moyenne :</strong> @Model.AverageRating.ToString("0.0") / 5 ⭐ (@Model.Reviews.Count avis)</p>
+
+<hr />
+
+<!-- Formulaire de location (SQL) -->
+@if (Model.Movie.IsAvailable)
+{
+    <h3>Louer ce film</h3>
+    <form asp-action="Rent" method="post">
+        <input type="hidden" name="movieId" value="@Model.Movie.Id" />
+        <select name="customerId" class="form-control" asp-items="@ViewBag.Customers">
+            <option value="">-- Choisir un client --</option>
+        </select>
+        <button type="submit" class="btn btn-success mt-2">Confirmer la location</button>
+    </form>
+}
+
+<hr />
+
+<!-- Section des avis (MongoDB) -->
+<h3>Avis des clients</h3>
+
+@if (!Model.Reviews.Any())
+{
+    <p>Aucun avis pour ce film pour le moment.</p>
+}
+
+<ul>
+    @foreach (var review in Model.Reviews)
+    {
+        <li>
+            <strong>@review.CustomerName</strong> - Note : @review.Rating/5
+            <br />
+            <em>@review.Comment</em>
+            <br />
+            <small>Le @review.CreatedAt.ToString("dd/MM/yyyy")</small>
+        </li>
+    }
+</ul>
+
+<!-- Formulaire d'ajout d'avis (MongoDB) -->
+<h4>Donner votre avis</h4>
+<form asp-action="AddReview" method="post">
+    <input type="hidden" name="MovieId" value="@Model.Movie.Id" />
+    
+    <div class="form-group">
+        <label>Votre nom :</label>
+        <input type="text" name="CustomerName" class="form-control" required />
+    </div>
+    <div class="form-group">
+        <label>Note (1 à 5) :</label>
+        <input type="number" name="Rating" min="1" max="5" class="form-control" required />
+    </div>
+    <div class="form-group">
+        <label>Commentaire :</label>
+        <textarea name="Comment" class="form-control"></textarea>
+    </div>
+    <button type="submit" class="btn btn-primary mt-2">Envoyer</button>
+</form>

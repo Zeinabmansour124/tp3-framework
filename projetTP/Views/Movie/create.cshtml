@@ -1,0 +1,23 @@
+@model projetTP.Models.Movie
+
+<h2>Ajouter un film</h2>
+
+<form asp-action="Create">
+    <div class="form-group">
+        <label asp-for="Name" class="control-label">Nom du film</label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="GenreId" class="control-label">Genre</label>
+        <!-- La liste vient du ViewData["GenreId"] -->
+        <select asp-for="GenreId" class="form-control" asp-items="ViewBag.GenreId">
+            <option value="">-- Choisir un genre --</option>
+        </select>
+        <span asp-validation-for="GenreId" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+    <a asp-action="Index">Retour</a>
+</form>

@@ -1,0 +1,66 @@
+@model projetTP.Models.PaginatedList<projetTP.Models.Movie>
+
+@{
+    ViewData["Title"] = "Liste des Films";
+}
+
+<h2>Liste des Films</h2>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Ajouter un film</a>
+</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>
+                <!-- Lien de tri sur le Nom -->
+                <a asp-action="Index" asp-route-sortOrder="@ViewData["NameSortParm"]">Nom</a>
+            </th>
+            <th>
+                <!-- Lien de tri sur le Genre -->
+                <a asp-action="Index" asp-route-sortOrder="@ViewData["GenreSortParm"]">Genre</a>
+            </th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model) 
+        {
+            <tr>
+                <td>@item.Id</td>
+                <td>@item.Name</td>
+                <td>@(item.Genre?.Name ?? "Non spécifié")</td>
+                <td>
+                    <!-- LA SEULE LIGNE AJOUTÉE EST ICI -->
+                    <a asp-action="Details" asp-route-id="@item.Id">Détails</a> |
+                    
+                    <a asp-action="Edit" asp-route-id="@item.Id">Modifier</a> |
+                    <a asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- Navigation de pagination -->
+<div>
+    @if (Model.HasPreviousPage)
+    {
+        <a asp-action="Index" 
+           asp-route-sortOrder="@ViewData["CurrentSort"]" 
+           asp-route-pageNumber="@(Model.PageIndex - 1)" 
+           class="btn btn-secondary">Précédent</a>
+    }
+
+    <span>Page @Model.PageIndex sur @Model.TotalPages</span>
+
+    @if (Model.HasNextPage)
+    {
+        <a asp-action="Index" 
+           asp-route-sortOrder="@ViewData["CurrentSort"]" 
+           asp-route-pageNumber="@(Model.PageIndex + 1)" 
+           class="btn btn-secondary">Suivant</a>
+    }
+</div>
