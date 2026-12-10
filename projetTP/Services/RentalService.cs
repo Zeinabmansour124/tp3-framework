@@ -1,11 +1,10 @@
+using projetTP.Repositories;
+using projetTP.ViewModels;
 using projetTP.Models;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Mvc;
 
 namespace projetTP.Services
 {
-public class RentalService
-    
+    public class RentalService : IRentalService
     {
         private readonly ApplicationDbContext _catalogDb;
         private readonly RentalDbContext _rentalDb;
@@ -54,6 +53,30 @@ public class RentalService
             }
 
             return (true, "Film loué avec succès !");
+        }
+        private readonly IRentalRepository _rentalRepo;
+        private readonly IMovieRepository _movieRepo;
+
+        public RentalService(IRentalRepository rentalRepo, IMovieRepository movieRepo)
+        {
+            _rentalRepo = rentalRepo;
+            _movieRepo = movieRepo;
+        }
+
+        public async Task<IEnumerable<RentalHistoryVm>> GetRentalHistoryAsync(int customerId)
+        {
+            var rentals = await _rentalRepo.GetByCustomerIdAsync(customerId);
+
+            var movieIds = rentals.Select(r => r.MovieId).Distinct().ToList();
+
+            var movies = await _movieRepo.FindAsync(m => movieIds.Contains(m.Id));
+            var movieDict = movies.ToDictionary(m => m.Id, m => m.Name);
+
+            return rentals.Select(r => new RentalHistoryVm
+            {
+                MovieName = movieDict.ContainsKey(r.MovieId) ? movieDict[r.MovieId] : "Film inconnu",
+                RentedAt = r.RentedAt
+            }).ToList();
         }
     }
 }
