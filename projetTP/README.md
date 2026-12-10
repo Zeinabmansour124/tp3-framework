@@ -32,3 +32,21 @@ Pourquoi ? Parce que la sécurité (utilisateurs, mots de passe, rôles) est une
 
 7)Que se passe-t-il si on inverse UseAuthentication() et UseAuthorization() ?
 Si UseAuthorization est placé avant UseAuthentication, le serveur va vérifier les droits d'accès (via le cookie) avant d'avoir décodé ce cookie et identifié l'utilisateur. Résultat : pour ASP.NET, l'utilisateur est considéré comme "Anonyme" (même s'il est connecté). Toute page protégée le redirigera vers la page de login en boucle. L'ordre est strict : on s'authentifie d'abord, puis on autorise.
+
+8)Que se passe-t-il si la seconde écriture échoue ?
+Les deux bases n'étant pas dans la même transaction, si l'utilisateur est créé dans Identity (base 1) mais que la création du client échoue (base 2), on se retrouve avec un utilisateur qui n'a pas de CustomerId.
+
+Les deux stratégies :
+
+Compensation (implémentée ci-dessus) : Si la création du client échoue, on exécute une action "inverse" (supprimer l'utilisateur dans Identity) pour annuler l'opération partielle.
+
+Création paresseuse (Lazy creation) : On ne crée pas le client à l'inscription. On le crée la première fois que l'utilisateur clique sur "Louer un film" (dans le RentalService)
+
+9)Différence de comportement HTTP entre un utilisateur non connecté et un utilisateur connecté sans le bon rôle :
+
+Utilisateur non connecté : S'il tente d'accéder à une page [Authorize(Roles = "Admin")], le middleware d'authentification le redirige (Code HTTP 302 Found) vers la page de Login (/Identity/Account/Login?ReturnUrl=...).
+
+Utilisateur connecté sans le bon rôle (ex: un client qui tente d'aller sur Genre/Create) : Le middleware sait qu'il est connecté mais n'a pas le rôle. Il renvoie une erreur 403 Forbidden (Accès refusé) via la page AccessDenied
+
+10)Comment le film peut-il être loué deux fois ?
+Si le client A et le client B cliquent sur "Louer" à la même milliseconde, les deux requêtes arrivent au serveur. Le serveur vérifie IsAvailable pour A (c'est Vrai), et vérifie pour B (c'est encore Vrai, car la base n'a pas encore été mise à jour). Les deux vont passer et enregistrer deux locations.

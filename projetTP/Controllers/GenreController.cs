@@ -1,8 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using projetTP.Models;
-
+using Microsoft.AspNetCore.Authorization;
 namespace projetTP.Controllers{
+[Authorize(Roles = "Admin")]
 public class GenreController : Controller
 {
 private readonly ApplicationDbContext _db;

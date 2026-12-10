@@ -12,4 +12,5 @@ public interface IGenericRepository<T> where T : class
     void Update(T entity);
     void Remove(T entity);
     IQueryable<T> Query();
+    Task <(bool Success, string Message)> SaveChangesAsync();
 }}

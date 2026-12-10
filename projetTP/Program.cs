@@ -34,6 +34,17 @@ builder.Services.AddDbContext<RentalDbContext>(options =>
         new MySqlServerVersion(new Version(8, 0, 0))
     ).LogTo(Console.WriteLine, LogLevel.Information)
 );
+builder.Services.AddDefaultIdentity<ApplicationUser>(options => 
+{
+    options.SignIn.RequireConfirmedAccount = false;
+    // Politique de mot de passe
+    options.Password.RequireDigit = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequiredLength = 6;
+})
+.AddRoles<IdentityRole>()
+.AddEntityFrameworkStores<AppIdentityDbContext>();
 
 // 4. Enregistrement des Repositories et Services
 builder.Services.AddScoped<IMovieRepository, MovieRepository>();
@@ -86,5 +97,18 @@ app.MapControllerRoute(
 
 app.MapRazorPages();
 app.MapControllers();
-
+// Exécuter le Seed pour Identity
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        await DbSeeder.SeedRolesAndAdminAsync(services, app.Configuration);
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "Une erreur est survenue lors du seed de la base de données.");
+    }
+}
 app.Run();

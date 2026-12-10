@@ -62,6 +62,41 @@ namespace projetTP.Services
             _rentalRepo = rentalRepo;
             _movieRepo = movieRepo;
         }
+        public async Task<(bool Success, string Message)> RentMovieAsync(int customerId, int movieId)
+{
+    // 1. Vérifier si le film existe et est disponible
+    var movie = await _movieRepo.GetByIdAsync(movieId);
+    if (movie == null) return (false, "Film introuvable.");
+    if (!movie.IsAvailable) return (false, "Ce film est déjà loué.");
+
+    // 2. Marquer le film comme indisponible (Base Catalogue)
+    movie.IsAvailable = false;
+    _movieRepo.Update(movie);
+    
+    // 3. Créer la location (Base Location)
+    var rental = new Rental
+    {
+        MovieId = movieId,
+        CustomerId = customerId,
+        RentedAt = DateTime.Now
+    };
+
+    try
+    {
+        // ICI : Si on utilise [ConcurrencyCheck], la sauvegarde du film peut échouer
+        await _movieRepo.SaveChangesAsync(); // On sauvegarde le film d'abord
+        
+        await _rentalRepo.AddAsync(rental);
+        await _rentalRepo.SaveChangesAsync();
+        
+        return (true, "Film loué avec succès !");
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+        // Q10 : Quelqu'un a loué le film entre temps
+        return (false, "Désolé, ce film vient d'être loué par quelqu'un d'autre.");
+    }
+}
 
         public async Task<IEnumerable<RentalHistoryVm>> GetRentalHistoryAsync(int customerId)
         {
@@ -78,5 +113,6 @@ namespace projetTP.Services
                 RentedAt = r.RentedAt
             }).ToList();
         }
+        
     }
 }

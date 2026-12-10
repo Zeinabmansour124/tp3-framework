@@ -23,5 +23,18 @@ where Tcontext : DbContext
     public void Update(T entity) => _dbSet.Update(entity);
     public void Remove(T entity) => _dbSet.Remove(entity);
     public IQueryable<T> Query() => _dbSet.AsQueryable();
+    public async Task<(bool Success, string Message)> SaveChangesAsync()
+    {
+        try
+        {
+            await _context.SaveChangesAsync();
+            return (true, "Changes saved successfully.");
+        }
+        catch (DbUpdateException ex)
+        {
+            // Log the exception (ex) here if needed
+            return (false, $"An error occurred while saving changes: {ex.Message}");
+        }
+    }
     
 }}

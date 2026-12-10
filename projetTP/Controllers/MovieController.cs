@@ -3,10 +3,11 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using projetTP.Models; // Assure-toi que c'est le bon namespace
 using projetTP.Services; // Assure-toi que c'est le bon namespace
-
+using Microsoft.AspNetCore.Authorization;
 namespace projetTP.Controllers
 {
     [Route("Movie")]
+    [Authorize(Roles = "Admin")]
     public class MovieController : Controller
     {
         private readonly ApplicationDbContext _context;
