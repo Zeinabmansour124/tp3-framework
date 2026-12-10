@@ -18,7 +18,28 @@
 <!-- Formulaire de location (SQL) -->
 @if (Model.Movie.IsAvailable)
 {
-    <h3>Louer ce film</h3>
+    <hr />
+
+@if (User.Identity.IsAuthenticated)
+{
+    if (Model.Movie.IsAvailable) // <-- Model.Movie.IsAvailable
+    {
+        <h3>Louer ce film</h3>
+        <form asp-controller="Rental" asp-action="Rent" method="post">
+            <!-- ID du film caché -->
+            <input type="hidden" name="movieId" value="@Model.Movie.Id" /> <!-- <-- Model.Movie.Id -->
+            <button type="submit" class="btn btn-success">Confirmer la location</button>
+        </form>
+    }
+    else
+    {
+        <p class="text-danger">Ce film est actuellement indisponible (déjà loué).</p>
+    }
+}
+else
+{
+    <p><a asp-area="Identity" asp-page="/Account/Login">Connectez-vous</a> pour louer ce film.</p>
+}
     <form asp-action="Rent" method="post">
         <input type="hidden" name="movieId" value="@Model.Movie.Id" />
         <select name="customerId" class="form-control" asp-items="@ViewBag.Customers">

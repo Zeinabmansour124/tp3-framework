@@ -50,3 +50,28 @@ Utilisateur connecté sans le bon rôle (ex: un client qui tente d'aller sur Gen
 
 10)Comment le film peut-il être loué deux fois ?
 Si le client A et le client B cliquent sur "Louer" à la même milliseconde, les deux requêtes arrivent au serveur. Le serveur vérifie IsAvailable pour A (c'est Vrai), et vérifie pour B (c'est encore Vrai, car la base n'a pas encore été mise à jour). Les deux vont passer et enregistrer deux locations.
+
+11) La faille (IDOR - Insecure Direct Object Reference) :
+Si on crée une action comme celle-ci : public async Task<IActionResult> Details(int id)
+{
+    var rental = await _rentalRepo.GetByIdAsync(id);
+    return View(rental);
+}
+
+Le client A (qui a la location N°5) peut changer l'URL en /Rental/Details/6. S'il n'y a pas de vérification, il verra la location du client B. C'est une faille de référence directe non sécurisée (IDOR).
+
+La correction :
+Il faut toujours vérifier la propriété côté serveur.
+public async Task<IActionResult> Details(int id)
+{
+    var user = await _userManager.GetUserAsync(User);
+    
+    // On récupère la location SEULEMENT SI elle appartient au client connecté
+    var rental = await _rentalRepo.Query()
+        .FirstOrDefaultAsync(r => r.Id == id && r.CustomerId == user.CustomerId);
+
+    if (rental == null) 
+        return NotFound(); // Ou Forbid() pour un code 403
+
+    return View(rental);
+}

@@ -11,16 +11,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 Console.WriteLine("MONGO CONNEXION : " + builder.Configuration["MongoDbSettings:ConnectionString"]);
 
-// 1. Lier la configuration
-builder.Services.Configure<MongoDbSettings>(
-    builder.Configuration.GetSection("MongoDbSettings"));
-
-// 2. Enregistrer les services
-// ATTENTION : J'ai changé AddSingleton par AddScoped pour ReviewService pour éviter la Captive Dependency
-builder.Services.AddScoped<ReviewService>(); 
-builder.Services.AddScoped<RentalService>();
-
-// 3. Configuration des bases de données (MySQL)
+// ==========================================
+// 1. CONFIGURATION DES BASES DE DONNÉES (TOUJOURS EN PREMIER)
+// ==========================================
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseMySql(
         builder.Configuration.GetConnectionString("DefaultConnection"),
@@ -34,10 +27,19 @@ builder.Services.AddDbContext<RentalDbContext>(options =>
         new MySqlServerVersion(new Version(8, 0, 0))
     ).LogTo(Console.WriteLine, LogLevel.Information)
 );
+
+builder.Services.AddDbContext<AppIdentityDbContext>(options =>
+    options.UseMySql(
+        builder.Configuration.GetConnectionString("IdentityConnection"),
+        new MySqlServerVersion(new Version(8, 0, 0))
+    ));
+
+// ==========================================
+// 2. CONFIGURATION D'IDENTITY (UNE SEULE FOIS, APRÈS LE DbContext)
+// ==========================================
 builder.Services.AddDefaultIdentity<ApplicationUser>(options => 
 {
     options.SignIn.RequireConfirmedAccount = false;
-    // Politique de mot de passe
     options.Password.RequireDigit = true;
     options.Password.RequireLowercase = true;
     options.Password.RequireUppercase = true;
@@ -46,33 +48,30 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 .AddRoles<IdentityRole>()
 .AddEntityFrameworkStores<AppIdentityDbContext>();
 
-// 4. Enregistrement des Repositories et Services
+builder.Services.AddRazorPages(); 
+
+// ==========================================
+// 3. SERVICES ET REPOSITORIES
+// ==========================================
+builder.Services.Configure<MongoDbSettings>(builder.Configuration.GetSection("MongoDbSettings"));
+
+builder.Services.AddScoped<ReviewService>(); 
 builder.Services.AddScoped<IMovieRepository, MovieRepository>();
 builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
 builder.Services.AddScoped<IRentalRepository, RentalRepository>();
 builder.Services.AddScoped<IMovieService, MovieService>();
 builder.Services.AddScoped<IRentalService, RentalService>();
 
-// builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<,>)); // Désactivé (Q1)
-
-// 5. Configuration de MVC
+// ==========================================
+// 4. CONFIGURATION MVC
+// ==========================================
 builder.Services.AddControllersWithViews();
-
-// 6. Configuration d'Identity
-builder.Services.AddDbContext<AppIdentityDbContext>(options =>
-    options.UseMySql(builder.Configuration.GetConnectionString("IdentityConnection"),
-    new MySqlServerVersion(new Version(8, 0, 0))));
-
-builder.Services.AddDefaultIdentity<ApplicationUser>(options => 
-    options.SignIn.RequireConfirmedAccount = false)
-    .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<AppIdentityDbContext>();
-
-builder.Services.AddRazorPages(); // Nécessaire pour les pages Identity
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// ==========================================
+// 5. PIPELINE HTTP (MIDDLEWARES)
+// ==========================================
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -82,11 +81,9 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
-// ==========================================
-// CORRECTION Q7 : L'ordre est important !
-// ==========================================
-app.UseAuthentication(); // <-- DOIT ÊTRE AVANT
-app.UseAuthorization();  // <-- DOIT ÊTRE APRÈS
+// L'ordre est crucial (Q7) : Authentification PUIS Autorisation
+app.UseAuthentication(); 
+app.UseAuthorization();  
 
 app.MapStaticAssets();
 
@@ -97,7 +94,10 @@ app.MapControllerRoute(
 
 app.MapRazorPages();
 app.MapControllers();
-// Exécuter le Seed pour Identity
+
+// ==========================================
+// 6. SEED DE LA BASE DE DONNÉES
+// ==========================================
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
@@ -111,4 +111,6 @@ using (var scope = app.Services.CreateScope())
         logger.LogError(ex, "Une erreur est survenue lors du seed de la base de données.");
     }
 }
+
 app.Run();
+public partial class Program { }
